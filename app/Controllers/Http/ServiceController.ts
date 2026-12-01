@@ -13,6 +13,23 @@ const createSchema = schema.create({
   recipeId: schema.string(),
 });
 
+// Settings the server derives itself. Client settings are an open set that grows with
+// the Ferdium client, so these are denied rather than everything else allowlisted.
+const SERVER_OWNED_SETTINGS = new Set([
+  'id',
+  'userId',
+  'iconId',
+  'customIconVersion',
+  'iconUrl',
+  'hasCustomIcon',
+]);
+
+function clientSettings<T extends object>(data: T): T {
+  return Object.fromEntries(
+    Object.entries(data).filter(([key]) => !SERVER_OWNED_SETTINGS.has(key)),
+  ) as T;
+}
+
 async function loadUserServices(userId: number) {
   return Service.query().where('userId', userId).orderBy('id', 'asc');
 }
@@ -28,7 +45,7 @@ export default class ServiceController {
     }
 
     // Validate user input
-    const data = request.all();
+    const data = clientSettings(request.all());
 
     try {
       await request.validate({ schema: createSchema });
@@ -231,10 +248,7 @@ export default class ServiceController {
       });
     }
     // Update service info
-    const data = request.all();
-    // iconId and customIconVersion are server-assigned on upload; never take them from the client
-    delete data.iconId;
-    delete data.customIconVersion;
+    const data = clientSettings(request.all());
 
     const settings = {
       ...(typeof service.settings === 'string'
