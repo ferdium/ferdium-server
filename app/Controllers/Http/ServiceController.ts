@@ -232,6 +232,9 @@ export default class ServiceController {
     }
     // Update service info
     const data = request.all();
+    // iconId and customIconVersion are server-assigned on upload; never take them from the client
+    delete data.iconId;
+    delete data.customIconVersion;
 
     const settings = {
       ...(typeof service.settings === 'string'
@@ -241,11 +244,15 @@ export default class ServiceController {
     };
 
     if (settings.customIcon === 'delete') {
-      fs.remove(
-        path.join(Application.tmpPath('uploads'), settings.iconId),
-      ).catch(error => {
-        console.error(error);
-      });
+      // Stored iconId may predate this fix (or come from an import), so sanitize it too
+      const iconId = sanitize(String(settings.iconId ?? ''));
+      if (iconId !== '') {
+        fs.remove(path.join(Application.tmpPath('uploads'), iconId)).catch(
+          error => {
+            console.error(error);
+          },
+        );
+      }
 
       settings.iconId = undefined;
       settings.customIconVersion = undefined;
