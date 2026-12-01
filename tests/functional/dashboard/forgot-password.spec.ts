@@ -1,5 +1,6 @@
 import { test } from '@japa/runner';
 import Event from '@ioc:Adonis/Core/Event';
+import Mail from '@ioc:Adonis/Addons/Mail';
 import UserFactory from 'Database/factories/UserFactory';
 
 test.group('Dashboard / Forgot password page', () => {
@@ -46,6 +47,8 @@ test.group('Dashboard / Forgot password page', () => {
     assert,
   }) => {
     const emitter = Event.fake();
+    // forgot:password is only emitted after Mail.send succeeds; don't depend on a real SMTP server
+    const mailer = Mail.fake();
     const user = await UserFactory.merge({
       email: 'test+forgot_password@ferdium.org',
     }).create();
@@ -53,6 +56,9 @@ test.group('Dashboard / Forgot password page', () => {
     const response = await client.post('/user/forgot').fields({
       mail: 'test+forgot_password@ferdium.org',
     });
+
+    assert.isTrue(mailer.exists(mail => mail.to?.[0]?.address === user.email));
+    Mail.restore();
 
     response.assertStatus(200);
     response.assertTextIncludes(
