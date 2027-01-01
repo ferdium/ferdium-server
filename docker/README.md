@@ -30,10 +30,17 @@ Pull the docker image:
 
     docker pull ferdium/ferdium-server:latest
 
+The container runs as a non-root user (UID/GID `1000`, the `node` user). Make sure the `/data` and recipes volumes are owned and writable by UID `1000` when using bind mounts:
+
+    chown -R 1000:1000 <path to data> <path to recipes>
+
+The image can also run with a read-only root filesystem and a writable `/tmp` (`--read-only --tmpfs /tmp`), since runtime writes go to `/data`, `/tmp`, and the mounted recipes volume.
+
 To create the docker container with the proper parameters:
 
 	docker create \
 	  --name=ferdium-server \
+	  --user 1000:1000 \
 	  -e NODE_ENV=production \
 	  -e APP_URL=<ferdium-server-url> \
 	  -e DB_CONNECTION=<database> \
@@ -64,7 +71,7 @@ To create the docker container with the proper parameters:
 
 ### docker-compose
 
-You can use the provided sample [docker-compose.yml](https://github.com/ferdium/ferdium-server/tree/main/docker/docker-compose.yml) if you are happy with the default environment variables. This will pull the latest image from Docker Hub or use a local copy of the image, which you can build using the instructions provided in the [Building locally section](#building-locally).
+You can use the provided sample [docker-compose.yml](https://github.com/ferdium/ferdium-server/tree/main/docker/docker-compose.yml) if you are happy with the default environment variables. This will pull the latest image from Docker Hub or use a local copy of the image, which you can build using the instructions provided in the [Building locally section](#building-locally). The sample runs the container as UID/GID `1000` with a read-only root filesystem and a writable `/tmp` tmpfs. Its named volumes inherit ownership from the image directories (`/data` and `/app/build/recipes` are owned by UID `1000`).
 
 To start the application, use `docker-compose -f docker/docker-compose.yml up -d`.
 The server will be launched at [http://localhost:3333/](http://localhost:3333/) address.
@@ -101,8 +108,9 @@ Container images are configured using parameters passed at runtime (such as thos
 | `-e CONNECT_WITH_FRANZ=true` | for specifying whether to enable connections to the Franz server, default is `true` |
 | `-e DATA_DIR=/data` | for specifying the SQLite database folder, default is `/data` |
 | `-e JWT_USE_PEM=true` | create JWT public/private keys if `true` |
-| `-v <path to data on host>:/data` | this will store Ferdium-server's data (its database, among other things) on the docker host for persistence |
-| `-v <path to recipes on host>:/app/build/recipes` | this will store Ferdium-server's recipes on the docker host for persistence |
+| `-v <path to data on host>:/data` | this will store Ferdium-server's data (its database, among other things) on the docker host for persistence. The directory must be writable by UID/GID `1000`. |
+| `-v <path to recipes on host>:/app/build/recipes` | this will store Ferdium-server's recipes on the docker host for persistence. The directory must be writable by UID/GID `1000`. |
+| `--user 1000:1000` | optional: explicitly select the non-root UID/GID used by the image (`node`). Do not run the container as root. |
 
 By enabling the `CONNECT_WITH_FRANZ` option, Ferdium-server can:
     - Show the full Franz recipe library instead of only custom recipes
