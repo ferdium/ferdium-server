@@ -7,7 +7,7 @@ import { isCreationEnabled } from 'Config/app';
 import { validator, schema, rules } from '@ioc:Adonis/Core/Validator';
 import targz from 'targz';
 import semver from 'semver';
-import Drive from '@ioc:Adonis/Core/Drive';
+import Env from '@ioc:Adonis/Core/Env';
 
 // TODO: This file needs to be refactored and cleaned up to include types
 
@@ -112,10 +112,13 @@ export default class RecipesController {
 
     // Compress files to .tar.gz file
     const source = Application.tmpPath('recipe');
-    const destination = path.join(
-      Application.appRoot,
-      `/recipes/archives/${data.id}.tar.gz`,
+    const archivesDir = path.join(
+      Env.get('DATA_DIR', 'data'),
+      'recipes',
+      'archives',
     );
+    await fs.ensureDir(archivesDir);
+    const destination = path.join(archivesDir, `${data.id}.tar.gz`);
 
     compress(source, destination);
 
@@ -239,11 +242,28 @@ export default class RecipesController {
       return response.send('Invalid recipe name');
     }
 
-    // Check if recipe exists in recipes folder
-    if (await Drive.exists(`${service}.tar.gz`)) {
-      return response
-        .type('.tar.gz')
-        .send(await Drive.get(`${service}.tar.gz`));
+    // Check if recipe exists in bundled or custom recipes folder
+    const bundledArchive = path.join(
+      Application.appRoot,
+      'recipes',
+      'archives',
+      `${service}.tar.gz`,
+    );
+    const customArchive = path.join(
+      Env.get('DATA_DIR', 'data'),
+      'recipes',
+      'archives',
+      `${service}.tar.gz`,
+    );
+    let archivePath: string | undefined;
+    if (await fs.pathExists(bundledArchive)) {
+      archivePath = bundledArchive;
+    } else if (await fs.pathExists(customArchive)) {
+      archivePath = customArchive;
+    }
+
+    if (archivePath) {
+      return response.type('.tar.gz').send(await fs.readFile(archivePath));
     }
 
     return response.status(400).send({
