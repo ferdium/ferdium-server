@@ -16,37 +16,6 @@ cat << "EOL"
 Brought to you by ferdium.org
 EOL
 
-# Update recipes from official git repository
-
-# We need to set NODE_ENV to development to install devDependencies
-SAVE_NODE_ENV=$NODE_ENV
-NODE_ENV=development
-
-if [ ! -d "/app/recipes/.git" ]; # When we mount an existing volume (ferdium-recipes-vol:/app/recipes) if this is only /app/recipes it is always true
-then
-    echo '**** Generating recipes for first run ****'
-    git clone --depth 1 --branch main https://github.com/ferdium/ferdium-recipes recipes
-else
-    echo '**** Updating recipes ****'
-    chown -R root /app/recipes # Fixes ownership problem when doing git pull -r
-    cd recipes
-    git stash -u
-    git pull -r
-    git stash pop
-    cd ..
-fi
-
-cd recipes
-git config --global --add safe.directory /app/recipes
-EXPECTED_PNPM_VERSION=$(node -p 'require("./package.json").engines.pnpm')
-npm i -gf pnpm@$EXPECTED_PNPM_VERSION
-pnpm i
-pnpm package
-cd ..
-
-# Restore NODE_ENV
-NODE_ENV=$SAVE_NODE_ENV
-
 key_file="${DATA_DIR}/FERDIUM_APP_KEY.txt"
 
 print_app_key_message() {

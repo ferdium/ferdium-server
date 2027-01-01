@@ -21,8 +21,12 @@ node_modules
 data
 tmp
 
-# Ignore recipes folder (it is pulled in the image by git)
-recipes
+# Ignore generated recipes artifacts
+recipes/.git
+recipes/node_modules
+recipes/archives
+recipes/all.json
+recipes/temp
 
 # Ignore build folder
 build

@@ -58,7 +58,6 @@ To create the docker container with the proper parameters:
 	  -e JWT_USE_PEM=true \
 	  -p <port>:3333 \
 	  -v <path to data>:/data \
-	  -v <path to recipes>:/app/build/recipes \
 	  --restart unless-stopped \
 	  ferdium/ferdium-server:latest
 
@@ -102,7 +101,6 @@ Container images are configured using parameters passed at runtime (such as thos
 | `-e DATA_DIR=/data` | for specifying the SQLite database folder, default is `/data` |
 | `-e JWT_USE_PEM=true` | create JWT public/private keys if `true` |
 | `-v <path to data on host>:/data` | this will store Ferdium-server's data (its database, among other things) on the docker host for persistence |
-| `-v <path to recipes on host>:/app/build/recipes` | this will store Ferdium-server's recipes on the docker host for persistence |
 
 By enabling the `CONNECT_WITH_FRANZ` option, Ferdium-server can:
     - Show the full Franz recipe library instead of only custom recipes
@@ -149,7 +147,6 @@ If you are an existing Ferdium-server user who uses an external database or diff
 | `-e DB_PASSWORD=ferdiumpw` | for specifying the database password|
 | `-e DB_DATABASE=adonis` | for specifying the database to be used|
 | `-v <path to database>:/app/database` | this will store Ferdium-server's database on the docker host for persistence |
-| `-v <path to recipes>:/app/build/recipes` | this will store Ferdium-server's recipes on the docker host for persistence |
 
 **In either case, please be sure to pass the correct variables to the new Ferdium-server container in order maintain access to your existing database.**
 
@@ -185,6 +182,19 @@ To import your Franz account, open `http://[YOUR FERDIUM-SERVER]/import` in your
 ## Transferring user data
 
 Please refer to <https://github.com/getferdi/ferdi/wiki/Transferring-data-between-servers>
+
+## Recipes and updates
+
+The official Ferdium recipes are built into the image at build time from the pinned `recipes` git submodule revision. The revision is recorded in the image label `recipes.revision` and in `/app/build/recipes/REVISION`. Container startup does not clone, pull, or package recipes and does not need network access.
+
+To update the bundled recipes, pull a newer image or rebuild the image after updating the submodule:
+
+```
+git submodule update --init --recursive
+docker build -t ferdium/ferdium-server:latest .
+```
+
+Do not mount a volume over `/app/build/recipes`: that path is part of the immutable image and is not written at runtime.
 
 ## Creating and using custom recipes
 
