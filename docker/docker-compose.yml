@@ -2,6 +2,13 @@ services:
   ferdium-server:
     image: ferdium/ferdium-server:latest
     container_name: ferdium-server
+    # The image runs as the node user (UID/GID 1000). Named volumes inherit ownership
+    # from the image directories (/data and /app/build/recipes are owned by UID 1000).
+    # For bind mounts run `chown -R 1000:1000 <host dir>` first.
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
     environment:
       - NODE_ENV=production
       - APP_URL=<ferdium-server-url>
